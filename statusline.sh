@@ -34,20 +34,24 @@ IFS=$'\x1f' read -r model cwd ctx_pct ctx_used ctx_size cost dur_ms added remove
 )
 
 RST=$'\e[0m'; DIM=$'\e[2m'; BOLD=$'\e[1m'
-CYAN=$'\e[36m'; MAG=$'\e[35m'; GRN=$'\e[32m'; YEL=$'\e[33m'; RED=$'\e[31m'
+# Palette: coolors.co d9ed92 b5e48c 99d98c 76c893 52b69a 34a0a4 168aad 1a759f 1e6091 184e77
+# (variable names kept from the old ANSI colors; values are now palette swatches)
+CYAN=$'\e[38;2;52;160;164m'; MAG=$'\e[38;2;217;237;146m'; GRN=$'\e[38;2;153;217;140m'
+YEL=$'\e[38;2;181;228;140m'; RED=$'\e[38;2;22;138;173m'
 SEP=" ${DIM}│${RST} "
 
-# Truecolor rainbow gradient: 0% violet -> blue -> cyan -> green -> yellow -> red 100%
+# Palette gradient: 0% deep blue (184e77) -> 100% lime (d9ed92), interpolated between stops
+PAL=(0x184e77 0x1e6091 0x1a759f 0x168aad 0x34a0a4 0x52b69a 0x76c893 0x99d98c 0xb5e48c 0xd9ed92)
 grad() {
-  local p=${1%.*} h c=217 m=38 x r g b
+  local p=${1%.*} i f a b
   (( p < 0 )) && p=0; (( p > 100 )) && p=100
-  h=$(( 270 - 270 * p / 100 ))
-  x=$(( h % 120 - 60 )); x=$(( c * (60 - ${x#-}) / 60 ))
-  case $(( h / 60 )) in
-    0) r=$c g=$x b=0 ;; 1) r=$x g=$c b=0 ;; 2) r=0 g=$c b=$x ;;
-    3) r=0 g=$x b=$c ;; *) r=$x g=0 b=$c ;;
-  esac
-  printf '\e[38;2;%d;%d;%dm' $(( r + m )) $(( g + m )) $(( b + m ))
+  i=$(( p * 9 / 100 )); f=$(( p * 9 % 100 ))
+  (( i == 9 )) && { i=8; f=100; }
+  a=${PAL[i]} b=${PAL[i+1]}
+  printf '\e[38;2;%d;%d;%dm' \
+    $(( (a>>16) + ((b>>16) - (a>>16)) * f / 100 )) \
+    $(( (a>>8&255) + ((b>>8&255) - (a>>8&255)) * f / 100 )) \
+    $(( (a&255) + ((b&255) - (a&255)) * f / 100 ))
 }
 
 # Percentage label colored to match the bar's tip
